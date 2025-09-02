@@ -7,6 +7,7 @@ import BugManagement from '@/pages/BugManagement'
 import RequirementManagement from '@/pages/RequirementManagement'
 import CodeManagement from '@/pages/CodeManagement'
 import AIAssistant from '@/pages/AIAssistant'
+import GitConfig from '@/pages/GitConfig'
 import DemoPage from '@/pages/DemoPage'
 
 const App: React.FC = () => {
@@ -19,6 +20,7 @@ const App: React.FC = () => {
           <Route path="/requirements" element={<RequirementManagement />} />
           <Route path="/code" element={<CodeManagement />} />
           <Route path="/ai-assistant" element={<AIAssistant />} />
+          <Route path="/git-config" element={<GitConfig />} />
           <Route path="/demo" element={<DemoPage />} />
         </Routes>
       </BasicLayout>

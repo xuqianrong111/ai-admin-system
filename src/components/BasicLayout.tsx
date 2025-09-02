@@ -6,6 +6,7 @@ import {
   FileTextOutlined,
   CodeOutlined,
   ApiOutlined,
+  BranchesOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
 } from '@ant-design/icons'
@@ -47,6 +48,11 @@ const BasicLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       key: '/code',
       icon: <CodeOutlined />,
       label: '代码管理',
+    },
+    {
+      key: '/git-config',
+      icon: <BranchesOutlined />,
+      label: 'Git配置',
     },
     {
       key: '/ai-assistant',
@@ -95,7 +101,7 @@ const BasicLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             后管系统
           </span>
         </Header>
-        <Content style={{ margin: '24px 16px', padding: 24, minHeight: 280, background: colorBgContainer }}>
+        <Content style={{ minHeight: 280 }}>
           {children}
         </Content>
       </Layout>

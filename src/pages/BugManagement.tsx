@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
-import { Card, Table, Button, Tag, Space, Input, Modal, Progress, Alert, Tabs, Typography } from 'antd'
-import { BugOutlined, SearchOutlined, PlusOutlined, BranchesOutlined, CodeOutlined, CheckOutlined, CloseOutlined } from '@ant-design/icons'
+import { Card, Table, Button, Tag, Space, Input, Modal, Progress, Alert, Tabs, Typography, message } from 'antd'
+import { BugOutlined, SearchOutlined, PlusOutlined, BranchesOutlined, CodeOutlined, CheckOutlined, CloseOutlined, EyeOutlined } from '@ant-design/icons'
 import UniversalAIChat from '@/components/UniversalAIChat'
+import gitService, { GitOperationStatus } from '../services/gitService'
 
 const BugManagement: React.FC = () => {
   const [isFixing, setIsFixing] = useState(false)
@@ -94,10 +95,15 @@ const BugManagement: React.FC = () => {
     setFixStatus('pulling')
 
     try {
-      // 步骤1: 拉取Git代码
+      // 第一步：拉取Git代码
       setFixStatus('pulling')
       setFixProgress(20)
-      await simulateGitPull()
+      const pullSuccess = await performGitPull()
+      if (!pullSuccess) {
+        setIsFixing(false)
+        setFixStatus('idle')
+        return
+      }
 
       // 步骤2: 分析Bug
       setFixStatus('analyzing')
@@ -123,14 +129,62 @@ const BugManagement: React.FC = () => {
     }
   }
 
-  // 模拟Git拉取
-  const simulateGitPull = async () => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        console.log('Git代码拉取完成')
-        resolve(true)
-      }, 2000)
-    })
+  /**
+   * 真实的Git代码拉取功能
+   * 替换原来的模拟函数
+   */
+  const performGitPull = async () => {
+    try {
+      // 获取Git配置列表
+      const configsResponse = await gitService.getConfigs();
+      if (!configsResponse.success || !configsResponse?.configs?.length) {
+        message.warning('请先配置Git仓库信息');
+        return false;
+      }
+
+      // 使用第一个配置进行拉取（实际项目中可以让用户选择）
+      const config = configsResponse.configs[0];
+      
+      // 开始拉取操作
+      const pullResponse = await gitService.pullRepository(config.id!, undefined, false);
+      if (!pullResponse.success) {
+        message.error(`Git拉取失败: ${pullResponse.message}`);
+        return false;
+      }
+
+      const pullId = pullResponse.pullId;
+      
+      // 轮询操作状态
+      const finalStatus = await gitService.pollOperationStatus(
+        pullId,
+        (status: GitOperationStatus) => {
+          // 更新进度显示
+          const progressMap = {
+            'pending': 10,
+            'running': 50,
+            'success': 100,
+            'failed': 0
+          };
+          setFixProgress(progressMap[status.status] || 50);
+          
+          console.log(`Git操作进度: ${status.currentStep}`);
+        }
+      );
+
+      if (finalStatus.status === 'success') {
+        console.log('Git代码拉取完成', finalStatus.localPath);
+        message.success('Git代码拉取成功');
+        return true;
+      } else {
+        console.error('Git拉取失败:', finalStatus.error);
+        message.error(`Git拉取失败: ${finalStatus.error}`);
+        return false;
+      }
+    } catch (error) {
+      console.error('Git拉取异常:', error);
+      message.error('Git拉取过程中发生异常');
+      return false;
+    }
   }
 
   // 分析Bug

@@ -1,9 +1,20 @@
 import React from 'react'
 import { Card, Row, Col, Statistic, Button, Space } from 'antd'
 import { BugOutlined, FileTextOutlined, CodeOutlined, ApiOutlined } from '@ant-design/icons'
+import { useNavigate } from 'react-router-dom'
 import UniversalAIChat from '@/components/UniversalAIChat'
 
 const Dashboard: React.FC = () => {
+  const navigate = useNavigate()
+
+  /**
+   * 处理快速开始按钮点击事件
+   * @param path 要跳转的路径
+   */
+  const handleQuickStart = (path: string) => {
+    navigate(path)
+  }
+
   return (
     <div className="page-content">
       <div className="content-card">
@@ -56,16 +67,29 @@ const Dashboard: React.FC = () => {
         <div style={{ marginTop: 32 }}>
           <h3>快速开始</h3>
           <Space size="large">
-            <Button type="primary" icon={<BugOutlined />}>
+            <Button 
+              type="primary" 
+              icon={<BugOutlined />}
+              onClick={() => handleQuickStart('/bugs')}
+            >
               提交Bug
             </Button>
-            <Button icon={<FileTextOutlined />}>
+            <Button 
+              icon={<FileTextOutlined />}
+              onClick={() => handleQuickStart('/requirements')}
+            >
               创建需求
             </Button>
-            <Button icon={<CodeOutlined />}>
+            <Button 
+              icon={<CodeOutlined />}
+              onClick={() => handleQuickStart('/code')}
+            >
               代码修改
             </Button>
-            <Button icon={<ApiOutlined />}>
+            <Button 
+              icon={<ApiOutlined />}
+              onClick={() => handleQuickStart('/ai-assistant')}
+            >
               AI助手
             </Button>
           </Space>

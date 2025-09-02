@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react'
-import { Form, Input, Select, Button, Upload, message, Card, Tag, Rate, Space } from 'antd'
-import { BugOutlined, UploadOutlined, CameraOutlined } from '@ant-design/icons'
-import html2canvas from 'html2canvas'
+import { Form, Input, Select, Button, Upload, message, Card, Tag, Rate, Space, Image } from 'antd'
+import { BugOutlined, UploadOutlined } from '@ant-design/icons'
 
 const { Option } = Select
 const { TextArea } = Input
@@ -79,18 +78,7 @@ const BugReportForm: React.FC<BugReportFormProps> = ({ selectedElement, screensh
     message.success('已自动填充bug信息')
   }
 
-  // 截图功能
-  const takeScreenshot = async () => {
-    try {
-      const canvas = await html2canvas(document.body)
-      const screenshotUrl = canvas.toDataURL('image/png')
-      message.success('截图成功')
-      return screenshotUrl
-    } catch (error) {
-      message.error('截图失败')
-      return null
-    }
-  }
+
 
   // 提交bug
   const handleSubmit = async (values: BugData) => {
@@ -130,22 +118,14 @@ const BugReportForm: React.FC<BugReportFormProps> = ({ selectedElement, screensh
       <Card 
         title="Bug提报" 
         extra={
-          <Space>
-            <Button 
-              icon={<CameraOutlined />}
-              onClick={takeScreenshot}
-            >
-              截图
-            </Button>
-            <Button 
-              type="primary" 
-              icon={<BugOutlined />}
-              onClick={autoFillForm}
-              disabled={!selectedElement}
-            >
-              智能填充
-            </Button>
-          </Space>
+          <Button 
+            type="primary" 
+            icon={<BugOutlined />}
+            onClick={autoFillForm}
+            disabled={!selectedElement}
+          >
+            智能填充
+          </Button>
         }
       >
         {selectedElement && (
@@ -158,6 +138,22 @@ const BugReportForm: React.FC<BugReportFormProps> = ({ selectedElement, screensh
             </Space>
             <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>
               路径：{selectedElement.path}
+            </div>
+          </div>
+        )}
+
+        {/* 截图预览 */}
+        {screenshot && (
+          <div style={{ marginBottom: 16, padding: 12, background: '#f0f8ff', borderRadius: 4, border: '1px solid #d9d9d9' }}>
+            <h4>附带截图：</h4>
+            <Image
+              src={screenshot}
+              alt="Bug截图"
+              width={200}
+              style={{ borderRadius: 4 }}
+            />
+            <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>
+              截图将自动附加到Bug报告中
             </div>
           </div>
         )}

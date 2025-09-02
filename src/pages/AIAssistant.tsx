@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { Card, Button, Space, Input, Select, message, Tabs, Alert } from 'antd'
-import { ApiOutlined, BugOutlined, FileTextOutlined, CodeOutlined, CameraOutlined, RocketOutlined } from '@ant-design/icons'
+import { Card, Button, Space, Input, Select, message, Tabs, Alert, Modal, Image } from 'antd'
+import { ApiOutlined, BugOutlined, FileTextOutlined, CodeOutlined, CameraOutlined, RocketOutlined, DownloadOutlined } from '@ant-design/icons'
+import html2canvas from 'html2canvas'
 import ElementSelector from '@/components/ElementSelector'
 import AIChatPanel from '@/components/AIChatPanel'
 import BugReportForm from '@/components/BugReportForm'
@@ -17,6 +18,8 @@ const AIAssistant: React.FC = () => {
   const [isSelecting, setIsSelecting] = useState(false)
   const [screenshot, setScreenshot] = useState<string>('')
   const [showAdvancedFeatures, setShowAdvancedFeatures] = useState(false)
+  const [screenshotModalVisible, setScreenshotModalVisible] = useState(false)
+  const [isCapturing, setIsCapturing] = useState(false)
 
   const handleElementSelect = (element: any) => {
     setSelectedElement(element)
@@ -31,13 +34,123 @@ const AIAssistant: React.FC = () => {
     setIsSelecting(false)
   }
 
+  /**
+   * 截图功能 - 使用html2canvas捕获整个页面
+   */
   const takeScreenshot = async () => {
-    try {
-      // 这里需要实现截图功能
-      message.info('截图功能开发中...')
-    } catch (error) {
-      message.error('截图失败')
+    // 检查浏览器兼容性
+    if (!window.HTMLCanvasElement) {
+      message.error('您的浏览器不支持截图功能，请使用现代浏览器')
+      return
     }
+
+    setIsCapturing(true)
+    const loadingMessage = message.loading('正在生成截图，请稍候...', 0)
+    
+    try {
+      // 添加延迟确保页面完全渲染
+      await new Promise(resolve => setTimeout(resolve, 500))
+      
+      const canvas = await html2canvas(document.body, {
+        useCORS: true,
+        allowTaint: true,
+        scale: 1,
+        logging: false,
+        backgroundColor: '#ffffff',
+        removeContainer: true,
+        onclone: (clonedDoc) => {
+          // 确保克隆的文档样式正确
+          const clonedBody = clonedDoc.body
+          if (clonedBody) {
+            clonedBody.style.transform = 'none'
+          }
+        }
+      })
+      
+      if (!canvas) {
+        throw new Error('无法生成截图画布')
+      }
+      
+      const screenshotUrl = canvas.toDataURL('image/png', 0.9)
+      
+      if (!screenshotUrl || screenshotUrl === 'data:,') {
+        throw new Error('截图数据为空')
+      }
+      
+      setScreenshot(screenshotUrl)
+      setScreenshotModalVisible(true)
+      loadingMessage()
+      message.success('截图成功！点击下载按钮保存图片')
+    } catch (error) {
+      console.error('截图失败:', error)
+      loadingMessage()
+      
+      let errorMessage = '截图失败，请重试'
+      if (error instanceof Error) {
+        if (error.message.includes('网络')) {
+          errorMessage = '网络错误，请检查网络连接后重试'
+        } else if (error.message.includes('权限')) {
+          errorMessage = '权限不足，请允许浏览器访问页面内容'
+        } else if (error.message.includes('内存')) {
+          errorMessage = '页面内容过大，请尝试滚动到较小的区域后截图'
+        }
+      }
+      
+      message.error(errorMessage)
+    } finally {
+      setIsCapturing(false)
+    }
+  }
+
+  /**
+   * 下载截图
+   */
+  const downloadScreenshot = () => {
+    if (!screenshot) {
+      message.error('没有可下载的截图')
+      return
+    }
+    
+    try {
+      const link = document.createElement('a')
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
+      link.download = `ai-assistant-screenshot-${timestamp}.png`
+      link.href = screenshot
+      
+      // 检查是否支持下载
+      if (!link.download) {
+        throw new Error('浏览器不支持自动下载')
+      }
+      
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      
+      message.success('截图已保存到下载文件夹')
+    } catch (error) {
+      console.error('下载失败:', error)
+      
+      // 降级方案：在新窗口打开图片
+      try {
+        const newWindow = window.open()
+        if (newWindow) {
+          newWindow.document.write(`<img src="${screenshot}" alt="截图" style="max-width: 100%; height: auto;" />`)
+          newWindow.document.title = '截图预览 - 右键保存图片'
+          message.info('已在新窗口打开截图，请右键保存图片')
+        } else {
+          throw new Error('无法打开新窗口')
+        }
+      } catch (fallbackError) {
+        message.error('下载失败，请尝试刷新页面后重试')
+      }
+    }
+  }
+
+  /**
+   * 关闭截图预览弹窗
+   */
+  const closeScreenshotModal = () => {
+    setScreenshotModalVisible(false)
   }
 
   return (
@@ -73,8 +186,13 @@ const AIAssistant: React.FC = () => {
             >
               {isSelecting ? '停止选择' : '选择元素'}
             </Button>
-            <Button icon={<CameraOutlined />} onClick={takeScreenshot}>
-              截图
+            <Button 
+              icon={<CameraOutlined />} 
+              onClick={takeScreenshot}
+              loading={isCapturing}
+              disabled={isCapturing}
+            >
+              {isCapturing ? '截图中...' : '截图'}
             </Button>
             <Select 
               value={activeMode} 
@@ -122,6 +240,36 @@ const AIAssistant: React.FC = () => {
       
       {/* 通用AI对话组件 */}
       <UniversalAIChat currentPage="AI助手中心" />
+      
+      {/* 截图预览弹窗 */}
+      <Modal
+        title="截图预览"
+        open={screenshotModalVisible}
+        onCancel={closeScreenshotModal}
+        width={800}
+        footer={[
+          <Button key="download" type="primary" icon={<DownloadOutlined />} onClick={downloadScreenshot}>
+            下载截图
+          </Button>,
+          <Button key="close" onClick={closeScreenshotModal}>
+            关闭
+          </Button>
+        ]}
+      >
+        {screenshot && (
+          <div style={{ textAlign: 'center' }}>
+            <Image
+              src={screenshot}
+              alt="页面截图"
+              style={{ maxWidth: '100%', maxHeight: '500px' }}
+              preview={false}
+            />
+            <p style={{ marginTop: 16, color: '#666' }}>
+              截图时间: {new Date().toLocaleString()}
+            </p>
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }
