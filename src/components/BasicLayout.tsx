@@ -97,9 +97,7 @@ const BasicLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
               height: 64,
             }}
           />
-          <span style={{ marginLeft: 16, fontSize: 18, fontWeight: 'bold' }}>
-            后管系统
-          </span>
+          <span style={{ marginLeft: 16, fontSize: 18, fontWeight: 'bold' }}>后管系统2.0</span>
         </Header>
         <Content style={{ minHeight: 280 }}>
           {children}

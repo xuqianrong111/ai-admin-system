@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { Card, Button, Space, Input, Select, message, Tabs, Alert, Modal, Image } from 'antd'
-import { ApiOutlined, BugOutlined, FileTextOutlined, CodeOutlined, CameraOutlined, RocketOutlined, DownloadOutlined } from '@ant-design/icons'
+import { Card, Button, Space, Input, Select, message, Tabs, Alert, Modal, Image, Row, Col, Typography, Badge, Tooltip, Progress } from 'antd'
+import { ApiOutlined, BugOutlined, FileTextOutlined, CodeOutlined, CameraOutlined, RocketOutlined, DownloadOutlined, RobotOutlined, EyeOutlined, BulbOutlined, ToolOutlined, SettingOutlined, SelectOutlined } from '@ant-design/icons'
 import html2canvas from 'html2canvas'
 import ElementSelector from '@/components/ElementSelector'
 import AIChatPanel from '@/components/AIChatPanel'
@@ -9,21 +9,86 @@ import RequirementForm from '@/components/RequirementForm'
 import CodeEditor from '@/components/CodeEditor'
 import UniversalAIChat from '@/components/UniversalAIChat'
 
+const { Title, Text } = Typography
+
 const { Option } = Select
 const { TabPane } = Tabs
 
+interface AIMode {
+  key: string
+  label: string
+  description: string
+  icon: React.ReactNode
+  color: string
+}
+
+const AI_MODES: AIMode[] = [
+  {
+    key: 'chat',
+    label: '智能对话',
+    description: '与AI进行自然语言对话，获取开发建议和解决方案',
+    icon: <RobotOutlined />,
+    color: '#1890ff'
+  },
+  {
+    key: 'element',
+    label: '元素分析',
+    description: '选择页面元素进行智能分析和优化建议',
+    icon: <SelectOutlined />,
+    color: '#52c41a'
+  },
+  {
+    key: 'screenshot',
+    label: '截图分析',
+    description: '对页面截图进行AI分析，识别问题和改进点',
+    icon: <CameraOutlined />,
+    color: '#722ed1'
+  },
+  {
+    key: 'code',
+    label: '代码助手',
+    description: '智能代码生成、审查和优化建议',
+    icon: <ToolOutlined />,
+    color: '#fa8c16'
+  }
+]
+
 const AIAssistant: React.FC = () => {
   const [selectedElement, setSelectedElement] = useState<any>(null)
-  const [activeMode, setActiveMode] = useState<'bug' | 'requirement' | 'code'>('bug')
+  const [activeMode, setActiveMode] = useState<string>('bug')
   const [isSelecting, setIsSelecting] = useState(false)
   const [screenshot, setScreenshot] = useState<string>('')
   const [showAdvancedFeatures, setShowAdvancedFeatures] = useState(false)
   const [screenshotModalVisible, setScreenshotModalVisible] = useState(false)
   const [isCapturing, setIsCapturing] = useState(false)
+  const [aiUsageStats, setAiUsageStats] = useState({ today: 15, total: 156 })
 
   const handleElementSelect = (element: any) => {
     setSelectedElement(element)
     message.success('已选中页面元素')
+  }
+
+  /**
+   * 处理模式切换
+   */
+  const handleModeChange = (newMode: string) => {
+    setActiveMode(newMode)
+    // 重置状态
+    setIsSelecting(false)
+    setSelectedElement(null)
+    setScreenshot('')
+    
+    // 更新使用统计
+    setAiUsageStats(prev => ({ ...prev, today: prev.today + 1, total: prev.total + 1 }))
+    
+    message.success(`已切换到${AI_MODES.find(m => m.key === newMode)?.label}模式`)
+  }
+  
+  /**
+   * 获取当前模式信息
+   */
+  const getCurrentMode = () => {
+    return AI_MODES.find(m => m.key === activeMode) || AI_MODES[0]
   }
 
   const startSelection = () => {
@@ -156,25 +221,94 @@ const AIAssistant: React.FC = () => {
   return (
     <div className="page-content">
       <div className="content-card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <h2>AI助手中心</h2>
-            <p>智能化的开发辅助工具，支持多种角色和场景</p>
-          </div>
-          <Button 
-            type="primary" 
-            icon={<RocketOutlined />}
-            onClick={() => setShowAdvancedFeatures(!showAdvancedFeatures)}
-          >
-            {showAdvancedFeatures ? '简化模式' : '高级功能'}
-          </Button>
-        </div>
+        <Row gutter={[16, 16]}>
+          {/* AI使用统计 */}
+          <Col span={24}>
+            <Card size="small">
+              <Row align="middle" justify="space-between">
+                <Col>
+                  <Space>
+                    <RobotOutlined style={{ fontSize: '20px', color: '#1890ff' }} />
+                    <div>
+                      <Title level={4} style={{ margin: 0 }}>AI助手中心</Title>
+                      <Text type="secondary">智能化开发辅助工具</Text>
+                    </div>
+                  </Space>
+                </Col>
+                <Col>
+                  <Space size="large">
+                    <div style={{ textAlign: 'center' }}>
+                      <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#52c41a' }}>{aiUsageStats.today}</div>
+                      <div style={{ fontSize: '12px', color: '#999' }}>今日使用</div>
+                    </div>
+                    <div style={{ textAlign: 'center' }}>
+                      <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#1890ff' }}>{aiUsageStats.total}</div>
+                      <div style={{ fontSize: '12px', color: '#999' }}>总计使用</div>
+                    </div>
+                    <Button 
+                      type="primary" 
+                      icon={<RocketOutlined />}
+                      onClick={() => setShowAdvancedFeatures(!showAdvancedFeatures)}
+                    >
+                      {showAdvancedFeatures ? '简化模式' : '高级功能'}
+                    </Button>
+                  </Space>
+                </Col>
+              </Row>
+            </Card>
+          </Col>
+          
+          {/* 模式选择卡片 */}
+          <Col span={24}>
+            <Card title="选择AI助手模式" size="small">
+              <Row gutter={[12, 12]}>
+                {AI_MODES.map((modeItem) => (
+                  <Col span={6} key={modeItem.key}>
+                    <Card
+                      hoverable
+                      size="small"
+                      style={{
+                        border: activeMode === modeItem.key ? `2px solid ${modeItem.color}` : '1px solid #d9d9d9',
+                        backgroundColor: activeMode === modeItem.key ? `${modeItem.color}10` : 'white'
+                      }}
+                      onClick={() => handleModeChange(modeItem.key)}
+                    >
+                      <div style={{ textAlign: 'center' }}>
+                        <div style={{ fontSize: '24px', color: modeItem.color, marginBottom: '8px' }}>
+                          {modeItem.icon}
+                        </div>
+                        <div style={{ fontWeight: 'bold', marginBottom: '4px' }}>
+                          {activeMode === modeItem.key && <Badge status="processing" />}
+                          {modeItem.label}
+                        </div>
+                        <div style={{ fontSize: '12px', color: '#666', lineHeight: '1.4' }}>
+                          {modeItem.description}
+                        </div>
+                      </div>
+                    </Card>
+                  </Col>
+                ))}
+              </Row>
+            </Card>
+          </Col>
+          
+          {/* 当前模式状态 */}
+          <Col span={24}>
+            <Alert
+              message={`当前模式: ${getCurrentMode().label}`}
+              description={getCurrentMode().description}
+              type="info"
+              showIcon
+              icon={getCurrentMode().icon}
+            />
+          </Col>
+        </Row>
         
         <Alert
           message="💡 提示"
           description="现在每个页面都有独立的AI助手！您可以随时点击右下角的AI按钮进行对话。"
           type="info"
-          style={{ marginBottom: 16 }}
+          style={{ marginTop: 16, marginBottom: 16 }}
         />
         
         <div className="toolbar">
@@ -215,20 +349,94 @@ const AIAssistant: React.FC = () => {
           </Card>
         )}
 
-        <Tabs defaultActiveKey="1">
-          <TabPane tab="AI对话" key="1">
-            <AIChatPanel selectedElement={selectedElement} mode={activeMode} />
-          </TabPane>
-          <TabPane tab="Bug提报" key="2">
-            <BugReportForm selectedElement={selectedElement} screenshot={screenshot} />
-          </TabPane>
-          <TabPane tab="需求生成" key="3">
-            <RequirementForm selectedElement={selectedElement} />
-          </TabPane>
-          <TabPane tab="代码编辑" key="4">
-            <CodeEditor selectedElement={selectedElement} />
-          </TabPane>
-        </Tabs>
+        <Card title="AI助手工作区" style={{ marginTop: 16 }}>
+          <Tabs activeKey={activeMode} onChange={(key) => handleModeChange(key)}>
+            <TabPane tab={<span><BugOutlined />Bug分析助手</span>} key="bug">
+              <Card title="Bug检测与分析" size="small" extra={
+                <Space>
+                  <Tooltip title="AI会自动分析页面元素和截图，识别潜在的Bug">
+                    <BulbOutlined style={{ color: '#faad14' }} />
+                  </Tooltip>
+                  <Badge count={selectedElement ? 1 : 0} size="small">
+                    <EyeOutlined style={{ color: selectedElement ? '#52c41a' : '#d9d9d9' }} />
+                  </Badge>
+                </Space>
+              }>
+                <Row gutter={[16, 16]}>
+                  <Col span={12}>
+                    <Card size="small" title="元素选择器" type="inner">
+                      <Space direction="vertical" style={{ width: '100%' }}>
+                        <Button 
+                          type={isSelecting ? "primary" : "default"}
+                          icon={<SelectOutlined />}
+                          onClick={startSelection}
+                          loading={isSelecting}
+                          block
+                          size="large"
+                        >
+                          {isSelecting ? '正在选择元素...' : '选择页面元素进行分析'}
+                        </Button>
+                        {selectedElement && (
+                          <Alert
+                            message="元素已选择"
+                            description={
+                              <div>
+                                <p><strong>标签:</strong> {selectedElement.tagName}</p>
+                                <p><strong>类名:</strong> {selectedElement.className || '无'}</p>
+                                <p><strong>ID:</strong> {selectedElement.id || '无'}</p>
+                              </div>
+                            }
+                            type="success"
+                            showIcon
+                          />
+                        )}
+                      </Space>
+                    </Card>
+                  </Col>
+                  <Col span={12}>
+                    <Card size="small" title="页面截图" type="inner">
+                      <Space direction="vertical" style={{ width: '100%' }}>
+                        <Button 
+                          type="default"
+                          icon={<CameraOutlined />}
+                          onClick={takeScreenshot}
+                          loading={isCapturing}
+                          block
+                          size="large"
+                        >
+                          {isCapturing ? '正在截图...' : '截取当前页面'}
+                        </Button>
+                        {screenshot && (
+                          <div style={{ marginTop: 12, textAlign: 'center' }}>
+                            <Image
+                              width={"100%"}
+                              height={120}
+                              src={screenshot}
+                              style={{ objectFit: 'cover', borderRadius: 4 }}
+                              preview={{
+                                mask: '点击查看完整截图'
+                              }}
+                            />
+                            <Text type="secondary" style={{ fontSize: '12px', display: 'block', marginTop: 4 }}>
+                              截图已生成，AI将基于此进行分析
+                            </Text>
+                          </div>
+                        )}
+                      </Space>
+                    </Card>
+                  </Col>
+                </Row>
+              </Card>
+              <AIChatPanel selectedElement={selectedElement} mode={activeMode as 'bug' | 'requirement' | 'code'} />
+            </TabPane>
+            <TabPane tab={<span><FileTextOutlined />需求分析</span>} key="requirement">
+              <RequirementForm selectedElement={selectedElement} />
+            </TabPane>
+            <TabPane tab={<span><CodeOutlined />代码助手</span>} key="code">
+              <CodeEditor selectedElement={selectedElement} />
+            </TabPane>
+          </Tabs>
+        </Card>
       </div>
 
       {isSelecting && (

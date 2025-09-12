@@ -9,6 +9,11 @@ import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
 import authRoutes from './routes/auth.js';
 import gitRoutes from './routes/git.js';
+import bugRoutes from './routes/bug.js';
+import requirementRoutes from './routes/requirement.js';
+import aiRoutes from './routes/ai.js';
+import userRoutes from './routes/user.js';
+import statsRoutes from './routes/stats.js';
 
 // for esm mode
 const __filename = fileURLToPath(import.meta.url);
@@ -29,6 +34,11 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
  */
 app.use('/api/auth', authRoutes);
 app.use('/api/git', gitRoutes);
+app.use('/api/bugs', bugRoutes);
+app.use('/api/requirements', requirementRoutes);
+app.use('/api/ai', aiRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/stats', statsRoutes);
 
 /**
  * health

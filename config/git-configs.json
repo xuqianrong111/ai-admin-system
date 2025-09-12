@@ -1,0 +1,16 @@
+{
+  "configs": [
+    {
+      "id": "ca39656d-5059-48e4-bc2e-71485fad4cce",
+      "repoUrl": "https://github.com/xuqianrong111/ai-admin-system.git",
+      "authType": "token",
+      "authData": {
+        "token": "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"
+      },
+      "branch": "main",
+      "userId": "default",
+      "createdAt": "2025-08-31T14:24:03.158Z",
+      "updatedAt": "2025-08-31T14:24:03.158Z"
+    }
+  ]
+}

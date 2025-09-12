@@ -1,8 +1,19 @@
-import React, { useState } from 'react'
-import { Card, Table, Button, Tag, Space, Input, Modal, Progress, Alert, Tabs, Typography, message } from 'antd'
-import { BugOutlined, SearchOutlined, PlusOutlined, BranchesOutlined, CodeOutlined, CheckOutlined, CloseOutlined, EyeOutlined } from '@ant-design/icons'
+import React, { useState, useEffect } from 'react'
+import { Card, Table, Button, Tag, Space, Input, Modal, Progress, Alert, Tabs, Typography, message, Row, Col, Statistic, Badge, Tooltip, Timeline, Divider, Select } from 'antd'
+import { BugOutlined, SearchOutlined, PlusOutlined, BranchesOutlined, CodeOutlined, CheckOutlined, CloseOutlined, EyeOutlined, SyncOutlined, CheckCircleOutlined, ExclamationCircleOutlined, GitlabOutlined, RobotOutlined, ClockCircleOutlined, WarningOutlined, FireOutlined, ThunderboltOutlined } from '@ant-design/icons'
 import UniversalAIChat from '@/components/UniversalAIChat'
 import gitService, { GitOperationStatus } from '../services/gitService'
+
+interface BugStats {
+  total: number
+  open: number
+  inProgress: number
+  resolved: number
+  critical: number
+  high: number
+  medium: number
+  low: number
+}
 
 const BugManagement: React.FC = () => {
   const [isFixing, setIsFixing] = useState(false)
@@ -17,6 +28,95 @@ const BugManagement: React.FC = () => {
     originalCode: string
     reviewComments: string[]
   } | null>(null)
+  const [bugStats, setBugStats] = useState<BugStats>({
+    total: 0,
+    open: 0,
+    inProgress: 0,
+    resolved: 0,
+    critical: 0,
+    high: 0,
+    medium: 0,
+    low: 0
+  })
+  const [filterStatus, setFilterStatus] = useState<string>('all')
+  const [filterPriority, setFilterPriority] = useState<string>('all')
+  /**
+   * 计算Bug统计数据
+   */
+  const calculateBugStats = (bugList: any[]): BugStats => {
+    const stats: BugStats = {
+      total: bugList.length,
+      open: 0,
+      inProgress: 0,
+      resolved: 0,
+      critical: 0,
+      high: 0,
+      medium: 0,
+      low: 0
+    }
+    
+    bugList.forEach(bug => {
+      // 按状态统计
+      if (bug.status === 'open') stats.open++
+      else if (bug.status === 'in_progress') stats.inProgress++
+      else if (bug.status === 'resolved') stats.resolved++
+      
+      // 按优先级统计
+      if (bug.priority === 'critical') stats.critical++
+      else if (bug.priority === 'high') stats.high++
+      else if (bug.priority === 'medium') stats.medium++
+      else if (bug.priority === 'low') stats.low++
+    })
+    
+    return stats
+  }
+
+  /**
+   * 获取优先级标签颜色和图标
+   */
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case 'critical': return 'red'
+      case 'high': return 'orange'
+      case 'medium': return 'blue'
+      case 'low': return 'green'
+      default: return 'default'
+    }
+  }
+  
+  const getPriorityIcon = (priority: string) => {
+    switch (priority) {
+      case 'critical': return <FireOutlined />
+      case 'high': return <WarningOutlined />
+      case 'medium': return <ExclamationCircleOutlined />
+      case 'low': return <ClockCircleOutlined />
+      default: return <BugOutlined />
+    }
+  }
+
+  /**
+   * 获取状态标签颜色
+   */
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'open': return 'red'
+      case 'in_progress': return 'blue'
+      case 'resolved': return 'green'
+      default: return 'default'
+    }
+  }
+  
+  /**
+   * 过滤Bug列表
+   */
+  const getFilteredBugs = () => {
+    return data.filter(bug => {
+      const statusMatch = filterStatus === 'all' || bug.status === filterStatus
+      const priorityMatch = filterPriority === 'all' || bug.priority === filterPriority
+      return statusMatch && priorityMatch
+    })
+  }
+
   const columns = [
     {
       title: 'ID',
@@ -34,12 +134,13 @@ const BugManagement: React.FC = () => {
       dataIndex: 'priority',
       key: 'priority',
       render: (priority: string) => {
-        const colors = {
-          high: 'red',
-          medium: 'orange',
-          low: 'green',
-        }
-        return <Tag color={colors[priority as keyof typeof colors]}>{priority}</Tag>
+        return (
+          <Tag color={getPriorityColor(priority)} icon={getPriorityIcon(priority)}>
+            {priority === 'critical' ? '严重' :
+             priority === 'high' ? '高' :
+             priority === 'medium' ? '中' : '低'}
+          </Tag>
+        )
       },
     },
     {
@@ -289,18 +390,158 @@ const BugManagement: React.FC = () => {
     },
   ]
 
+  // 模拟统计数据更新
+  useEffect(() => {
+    const mockStats = calculateBugStats(data)
+    setBugStats(mockStats)
+  }, [data])
+
+  // 批量修复处理函数
+   const handleBatchFix = async () => {
+     setIsFixing(true)
+     try {
+       // 模拟批量修复过程
+       message.loading('正在批量修复高优先级Bug...', 2)
+       
+       // 模拟异步操作
+       await new Promise(resolve => setTimeout(resolve, 2000))
+       
+       message.success('批量修复完成！')
+       
+       // 更新统计数据
+       const updatedStats = { ...bugStats }
+       updatedStats.resolved += updatedStats.critical + updatedStats.high
+       updatedStats.critical = 0
+       updatedStats.high = 0
+       setBugStats(updatedStats)
+       
+     } catch (error) {
+       message.error('批量修复失败，请重试')
+     } finally {
+       setIsFixing(false)
+     }
+   }
+
   return (
     <div className="page-content">
+      {/* Bug统计卡片 */}
+      <Row gutter={16} className="mb-6" style={{ marginBottom: 16 }}>
+        <Col span={6}>
+          <Card>
+            <Statistic
+              title="总Bug数"
+              value={bugStats.total}
+              prefix={<BugOutlined />}
+              valueStyle={{ color: '#1890ff' }}
+            />
+          </Card>
+        </Col>
+        <Col span={6}>
+          <Card>
+            <Statistic
+              title="待处理"
+              value={bugStats.open}
+              prefix={<ClockCircleOutlined />}
+              valueStyle={{ color: '#f5222d' }}
+            />
+          </Card>
+        </Col>
+        <Col span={6}>
+          <Card>
+            <Statistic
+              title="处理中"
+              value={bugStats.inProgress}
+              prefix={<SyncOutlined spin />}
+              valueStyle={{ color: '#1890ff' }}
+            />
+          </Card>
+        </Col>
+        <Col span={6}>
+          <Card>
+            <Statistic
+              title="已解决"
+              value={bugStats.resolved}
+              prefix={<CheckCircleOutlined />}
+              valueStyle={{ color: '#52c41a' }}
+            />
+          </Card>
+        </Col>
+      </Row>
+
+      {/* 优先级统计 */}
+      <Card style={{ marginBottom: 16 }} title="优先级分布">
+        <Row gutter={16}>
+          <Col span={6}>
+            <Badge count={bugStats.critical} style={{ backgroundColor: '#f5222d' }}>
+              <Tag color="red" icon={<FireOutlined />}>严重</Tag>
+            </Badge>
+          </Col>
+          <Col span={6}>
+            <Badge count={bugStats.high} style={{ backgroundColor: '#fa8c16' }}>
+              <Tag color="orange" icon={<WarningOutlined />}>高</Tag>
+            </Badge>
+          </Col>
+          <Col span={6}>
+            <Badge count={bugStats.medium} style={{ backgroundColor: '#1890ff' }}>
+              <Tag color="blue" icon={<ExclamationCircleOutlined />}>中</Tag>
+            </Badge>
+          </Col>
+          <Col span={6}>
+            <Badge count={bugStats.low} style={{ backgroundColor: '#52c41a' }}>
+              <Tag color="green" icon={<ClockCircleOutlined />}>低</Tag>
+            </Badge>
+          </Col>
+        </Row>
+      </Card>
+
       <div className="content-card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <h2>Bug管理</h2>
-          <Space>
-            <Input.Search placeholder="搜索Bug" style={{ width: 200 }} />
-            <Button type="primary" icon={<PlusOutlined />}>
-              新建Bug
-            </Button>
-          </Space>
-        </div>
+            <Typography.Title level={4}>Bug列表</Typography.Title>
+            <Space>
+              <Input
+                placeholder="搜索Bug..."
+                prefix={<SearchOutlined />}
+                style={{ width: 300 }}
+              />
+              <Select
+                placeholder="状态筛选"
+                style={{ width: 120 }}
+                value={filterStatus}
+                onChange={setFilterStatus}
+              >
+                <Select.Option value="all">全部状态</Select.Option>
+                <Select.Option value="open">待处理</Select.Option>
+                <Select.Option value="in_progress">处理中</Select.Option>
+                <Select.Option value="resolved">已解决</Select.Option>
+              </Select>
+              <Select
+                placeholder="优先级筛选"
+                style={{ width: 120 }}
+                value={filterPriority}
+                onChange={setFilterPriority}
+              >
+                <Select.Option value="all">全部优先级</Select.Option>
+                <Select.Option value="critical">严重</Select.Option>
+                <Select.Option value="high">高</Select.Option>
+                <Select.Option value="medium">中</Select.Option>
+                <Select.Option value="low">低</Select.Option>
+              </Select>
+              <Button type="primary" icon={<PlusOutlined />}>
+                新建Bug
+              </Button>
+              <Tooltip title="一键修复所有高优先级Bug">
+                <Button 
+                  type="primary" 
+                  danger 
+                  icon={<ThunderboltOutlined />}
+                  loading={isFixing}
+                  onClick={() => handleBatchFix()}
+                >
+                  批量修复
+                </Button>
+              </Tooltip>
+            </Space>
+          </div>
 
         {/* 修复进度显示 */}
         {isFixing && (
@@ -326,13 +567,14 @@ const BugManagement: React.FC = () => {
         
         <Table
           columns={columns}
-          dataSource={data}
+          dataSource={getFilteredBugs()}
           pagination={{
             total: 50,
             pageSize: 10,
             showSizeChanger: true,
             showQuickJumper: true,
           }}
+          loading={isFixing}
         />
       </div>
       
